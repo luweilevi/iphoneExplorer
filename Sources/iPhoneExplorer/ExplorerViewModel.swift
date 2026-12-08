@@ -129,9 +129,35 @@ final class ExplorerViewModel: ObservableObject {
         await navigate(to: parent.isEmpty ? "/" : parent)
     }
 
+    /// Double-click: enter a folder, or copy a file off the phone and open it on the Mac.
     func open(ids: Set<RemoteItem.ID>) async {
-        guard ids.count == 1, let item = items.first(where: { ids.contains($0.id) }), item.isDirectory else { return }
-        await navigate(to: item.path)
+        guard ids.count == 1, let item = items.first(where: { ids.contains($0.id) }) else { return }
+        if item.isDirectory {
+            await navigate(to: item.path)
+        } else {
+            await openLocally(item)
+        }
+    }
+
+    private func openLocally(_ item: RemoteItem) async {
+        guard let session, let root = currentRoot else { return }
+        let folder = OpenStaging.root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            errorMessage = error.localizedDescription
+            return
+        }
+
+        await runTransfer(title: "Opening \(item.name)") { report in
+            try await session.download([item], root: root, to: folder, progress: report)
+        }
+
+        let local = folder.appendingPathComponent(item.name)
+        guard FileManager.default.fileExists(atPath: local.path) else { return }
+        if !NSWorkspace.shared.open(local) {
+            errorMessage = "No application can open “\(item.name)”."
+        }
     }
 
     // MARK: Phone -> Mac

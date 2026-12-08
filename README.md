@@ -6,7 +6,7 @@ and upload from your Mac. Drag files out of the window into Finder, or drop Find
 window (or onto a folder row) to upload. Delete, rename and new folder are built in.
 
 ## Requirements
-- macOS 13+, Xcode 15+ (or the Command Line Tools with Swift 5.9+)
+- macOS 14+, Xcode 15+ (or the Command Line Tools with Swift 5.9+)
 - [Homebrew](https://brew.sh)
 
 ## Quick start

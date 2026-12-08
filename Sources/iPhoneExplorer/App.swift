@@ -18,11 +18,15 @@ struct iPhoneExplorerApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         DragStaging.clean()
+        OpenStaging.clean()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func applicationWillTerminate(_ notification: Notification) { DragStaging.clean() }
+    func applicationWillTerminate(_ notification: Notification) {
+        DragStaging.clean()
+        OpenStaging.clean()
+    }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }

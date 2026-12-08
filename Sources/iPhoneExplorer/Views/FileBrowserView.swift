@@ -9,18 +9,36 @@ struct FileBrowserView: View {
             breadcrumbBar
             Divider()
 
-            Table(vm.items, selection: $vm.selection) {
+            // Cell views must not participate in hit testing. A gesture on the name
+            // (drag or drop) consumes the click, so the row never selects and a
+            // double-click never becomes the table's primary action. Dragging a row
+            // out, and dropping onto a folder, are attached to the row instead.
+            Table(of: RemoteItem.self, selection: $vm.selection) {
                 TableColumn("Name") { item in
                     nameCell(item)
                 }
                 TableColumn("Date Modified") { item in
-                    Text(item.modifiedText).foregroundStyle(.secondary)
+                    Text(item.modifiedText)
+                        .foregroundStyle(.secondary)
+                        .allowsHitTesting(false)
                 }
                 .width(min: 120, ideal: 160)
                 TableColumn("Size") { item in
-                    Text(item.sizeText).foregroundStyle(.secondary)
+                    Text(item.sizeText)
+                        .foregroundStyle(.secondary)
+                        .allowsHitTesting(false)
                 }
                 .width(min: 70, ideal: 90)
+            } rows: {
+                ForEach(vm.items) { item in
+                    TableRow(item)
+                        .itemProvider { vm.dragProvider(for: item) }
+                        .dropDestination(for: URL.self) { urls in
+                            // A folder row receives the files; a file row uploads into the open folder.
+                            let destination = item.isDirectory ? item.path : nil
+                            Task { await vm.upload(urls, to: destination) }
+                        }
+                }
             }
             .contextMenu(forSelectionType: RemoteItem.ID.self) { ids in
                 if ids.isEmpty {
@@ -35,7 +53,7 @@ struct FileBrowserView: View {
                     Button("Delete…", role: .destructive) { vm.requestDelete(ids: ids) }
                 }
             } primaryAction: { ids in
-                Task { await vm.open(ids: ids) }   // double-click opens folders
+                Task { await vm.open(ids: ids) }
             }
             .onDeleteCommand { vm.requestDelete(ids: vm.selection) }
             .overlay {
@@ -83,22 +101,11 @@ struct FileBrowserView: View {
 
     // MARK: Rows
 
-    /// Each name can be dragged out to Finder; folders also accept files dropped onto them.
-    @ViewBuilder
     private func nameCell(_ item: RemoteItem) -> some View {
-        let label = Label(item.name, systemImage: item.isDirectory ? "folder.fill" : "doc")
+        Label(item.name, systemImage: item.isDirectory ? "folder.fill" : "doc")
             .symbolRenderingMode(item.isDirectory ? .multicolor : .monochrome)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onDrag { vm.dragProvider(for: item) }
-
-        if item.isDirectory {
-            label.onDrop(of: [.fileURL], isTargeted: nil) { providers in
-                handleDrop(providers, into: item.path)
-            }
-        } else {
-            label
-        }
+            .allowsHitTesting(false)
     }
 
     // MARK: Pieces

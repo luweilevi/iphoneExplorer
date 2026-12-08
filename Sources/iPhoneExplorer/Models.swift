@@ -64,3 +64,11 @@ enum DragStaging {
 
     static func clean() { try? FileManager.default.removeItem(at: root) }
 }
+
+/// Copies of phone files made so the Mac can open them with their usual app.
+enum OpenStaging {
+    static let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("iPhoneExplorer-open", isDirectory: true)
+
+    static func clean() { try? FileManager.default.removeItem(at: root) }
+}

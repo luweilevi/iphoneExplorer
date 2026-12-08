@@ -20,7 +20,7 @@ struct ContentView: View {
             }
         }
         .task { vm.startMonitoring() }
-        .onChange(of: vm.selectedRootID) { _ in
+        .onChange(of: vm.selectedRootID) {
             Task { await vm.openSelectedRoot() }
         }
         .alert(deleteTitle, isPresented: Binding(
